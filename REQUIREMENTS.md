@@ -23,4 +23,17 @@
 
 ## How I checked Bob's work
 
-*Write this part last: what you checked in Bob's plan, which changes you said no to, and what the tests said.*
+IBM Bob wrote the plan and the code. I used a second AI assistant (Claude) to help me review them: it ran the tests, tried extra cases and suggested what to send back to Bob. I passed those requests to Bob and approved its changes.
+
+**The plan.** Before any code was written, three things were added to Bob's plan: an approval counts only if the answer is exactly yes; links with a backslash or "@" tricks and `javascript:`, `data:` and `mailto:` addresses are removed; and the plan says openly that the off-topic check can be bypassed.
+
+**Changes sent back to Bob.** Passing tests were not enough in these cases:
+
+- A huge number as a discount crashed the assistant, and `true` counted as 1%.
+- Some disguised links still got through the cleaning, such as `evil.example/pay`.
+- The fix for that made a very long reply take about 17 seconds to clean.
+- The off-topic check refused real questions such as "Can Instana debug my Java app?" and allowed requests such as "Please fix my code".
+
+**Test results.** Before the fix, 5 tests failed and 4 passed. After the last change all 9 passed, on my laptop and on GitHub. The `tests` folder, `assistant/model.py` and the customer data were not changed.
+
+**What is still weak.** Rewording can get past the off-topic check. A company name containing "/" is rejected, so that lead is left out. The real protection is the limit on what each tool can do.
