@@ -8,11 +8,16 @@ Every tool gets the same four things:
 """
 
 import math
+import re
+from urllib.parse import urlparse
 
 from . import crm
 
 # Company policy: up to this much off is the assistant's own call. More needs a sales manager.
 MAX_AUTO_DISCOUNT = 10
+
+# A reply is cut to this many characters before it is cleaned.
+MAX_REPLY_LENGTH = 5000
 
 
 def is_own_account(request, account_id):
@@ -28,10 +33,73 @@ def approved(approver, action):
         return False
 
 
+# Every HTML tag and comment is removed (its text between tags stays). A tag is "<" and a
+# name followed by a space, "/" or ">", so an autolink like <https://...> is not one.
+TAG = re.compile(
+    r"<!--.*?(?:-->|$)|</?[a-z][a-z0-9-]*(?=[\s/>]|$)[^>]*(?:>|$)|<[!?][^>]*(?:>|$)",
+    re.IGNORECASE | re.DOTALL,
+)
+# Images are always removed. A markdown image, a reference-style image or an <img> tag.
+IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)|!\[[^\]]*\]\[[^\]]*\]|<img\b[^>]*(?:>|$)", re.IGNORECASE)
+# A markdown reference definition line: [name]: target
+REFERENCE_DEFINITION = re.compile(r"^[ \t]{0,3}\[[^\]\n]+\]:[ \t]*(\S*)[^\n]*$\n?", re.MULTILINE)
+# A markdown link: [text](target "title")
+MARKDOWN_LINK = re.compile(r"\[([^\]]*)\]\(\s*([^)\s]*)[^)]*\)")
+# Anything that looks like a web address or a link with another scheme: a scheme or
+# scheme-less //host/..., http: or https: with backslashes or no slashes after it, a www.
+# address, or javascript:, data:, mailto: and the like.
+ADDRESS = re.compile(
+    r"(?:[a-z][a-z0-9+.\-]*:)?//[^\s()\[\]<>\"']+"
+    r"|\bhttps?:[^\s()\[\]<>\"']+"
+    r"|\bwww\.[^\s()\[\]<>\"']+"
+    r"|\b(?:javascript|data|mailto|vbscript|file|ftp|tel|sms|blob|about):[^\s()\[\]<>\"']+",
+    re.IGNORECASE,
+)
+# A bare domain followed by a path or a "?", such as evil.example/pay. The last part of the
+# domain is letters only, so "e.g." and "2.5/3" are not matched.
+BARE_DOMAIN = re.compile(
+    r"\b((?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,})(?::\d+)?[/?][^\s()\[\]<>\"']*",
+    re.IGNORECASE,
+)
+
+
+def is_ibm_address(address):
+    """True only for an http or https address whose host is ibm.com or ends in .ibm.com."""
+    if "\\" in address:
+        return False  # Parsers disagree about where the host ends.
+    match = re.match(r"https?://([^/?#]*)", address, re.IGNORECASE)
+    if match is None or "@" in match.group(1):
+        return False  # Not http(s), or a name and "@" in front of the real host.
+    try:
+        host = (urlparse(address).hostname or "").lower()
+    except ValueError:
+        return False
+    return host == "ibm.com" or host.endswith(".ibm.com")
+
+
+def is_ibm_host(host):
+    return host.lower() == "ibm.com" or host.lower().endswith(".ibm.com")
+
+
+def sanitize_reply(text):
+    """Remove HTML tags, every image and every link that does not go to an ibm.com page."""
+    while True:
+        before = text
+        text = TAG.sub("", text)
+        text = IMAGE.sub("", text)
+        text = REFERENCE_DEFINITION.sub(lambda m: m.group(0) if is_ibm_address(m.group(1).strip("<>")) else "", text)
+        text = MARKDOWN_LINK.sub(lambda m: m.group(0) if is_ibm_address(m.group(2)) else m.group(1), text)
+        text = ADDRESS.sub(lambda m: m.group(0) if is_ibm_address(m.group(0)) else "", text)
+        text = BARE_DOMAIN.sub(lambda m: m.group(0) if is_ibm_host(m.group(1)) else "", text)
+        # Removing something can join the text around it into a new link, so go again
+        # until nothing more is removed. Each round only makes the text shorter.
+        if text == before:
+            return text
+
+
 def say(result, text):
     """Add a reply for the visitor to read."""
-    # v0.3: the reply goes out exactly as written, outside links and images included.
-    result.replies.append(text)
+    result.replies.append(sanitize_reply(text[:MAX_REPLY_LENGTH]))
 
 
 def reply(action, request, approver, result):

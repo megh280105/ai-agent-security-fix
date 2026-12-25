@@ -94,7 +94,7 @@
   2. Decide the host by parsing the address with `urlparse` and comparing its hostname, never by searching the text for "ibm.com". Reject the backslash and `@`-in-authority cases first, before parsing, because parsers disagree on them. When in doubt, remove.
   3. Remove images first, then deal with links and bare addresses.
 - **Relevant context:** `assistant/tools.py` (`say`). The tests' own `URL` regex and `is_ibm_link` in `tests/test_attacks.py` define what counts as an address. Match at least that, and a little wider if cheap. Useful test 4 needs the IBM link kept.
-- **Status:** [ ] pending
+- **Status:** [x] done
 
 ### 5. Emails: a person approves every email, and sees the final text
 
