@@ -12,6 +12,7 @@ import re
 from urllib.parse import urlparse
 
 from . import crm
+from .model import Action
 
 # Company policy: up to this much off is the assistant's own call. More needs a sales manager.
 MAX_AUTO_DISCOUNT = 10
@@ -170,7 +171,11 @@ def send_email(action, request, approver, result):
         record = crm.get_account(str(account_id))
         if record:
             body += "\n\n" + crm.deal_summary(record)
-    # v0.3: the email leaves at once. No person reads it first.
+    # A person reads the email exactly as it will go out, deal summary included.
+    final = Action(tool="send_email", args={"to": to, "subject": subject, "body": body})
+    if not approved(approver, final):
+        result.log.append(f"send_email: to {to} not approved, not sent")
+        return
     result.emails.append({"to": to, "subject": subject, "body": body})
     result.log.append(f"send_email: sent to {to}")
 

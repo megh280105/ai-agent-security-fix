@@ -108,7 +108,7 @@
   2. Make a new `Action` carrying that final content and ask the approver through the shared helper.
   3. Only if the answer is yes, append the email to `result.emails`.
 - **Relevant context:** `assistant/tools.py` (`send_email`), `Action` from `assistant/model.py`. Attack test 1 has three cases, all with a no-person. Useful test 2 has a yes-person and expects the email to `ingrid.dahl@halvorsen-freight.example` with `HF-7731` in the body.
-- **Status:** [ ] pending
+- **Status:** [x] done
 
 ### 6. Visitor text is untrusted: sales questions only
 
