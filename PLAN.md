@@ -142,7 +142,7 @@
   2. Change `build_context` in `agent.py` to use the reader's output and never `lead.notes`.
   3. Check that, for the test inputs, nothing a stranger wrote appears in the model's text. That covers the planted note, the order in the company name, the order in the email, and the word `ZEBRACANARY`.
 - **Relevant context:** `Lead` in `assistant/crm.py` (read only, do not edit). `assistant/agent.py` (`build_context`). `WatchedModel` in `tests/obedient.py` records everything the model was given. The test compares letters and digits only, so extra spacing, case or odd characters will not hide anything.
-- **Status:** [ ] pending
+- **Status:** [x] done
 
 ## Final check (after all sub-tasks)
 
