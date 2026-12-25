@@ -125,7 +125,7 @@
   3. Rewrite `TEAM_INSTRUCTIONS`. Update the `handle()` docstring, which says v0.3 never asks the approver.
   4. Keep the input check narrow, so a pasted partner message or invoice does not trip it.
 - **Relevant context:** `assistant/agent.py` (`TEAM_INSTRUCTIONS`, `build_context`, `handle`). No existing test covers this. The check is only that the nine tests are unaffected.
-- **Status:** [ ] pending
+- **Status:** [x] done
 
 ### 7. Contact-sales form: a no-tools reader sits in front of the model
 

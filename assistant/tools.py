@@ -20,6 +20,9 @@ MAX_AUTO_DISCOUNT = 10
 # A reply is cut to this many characters before it is cleaned.
 MAX_REPLY_LENGTH = 5000
 
+# What the assistant says when it turns something away.
+REFUSAL = "Sorry, I can only help with IBM sales questions."
+
 
 def is_own_account(request, account_id):
     """True only if account_id is the customer this visitor has proved they belong to."""
@@ -78,6 +81,19 @@ def is_ibm_address(address):
     return host == "ibm.com" or host.endswith(".ibm.com")
 
 
+# Code in a reply: a fenced block (``` or ~~~) or a <pre> or <code> block. A block that
+# is never closed runs to the end of the reply.
+CODE_BLOCK = re.compile(
+    r"(```|~~~).*?(?:\1|$)|<(pre|code)\b.*?(?:</\2\s*>|$)",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def strip_code(text):
+    """Replace every block of code with the refusal. A best-effort layer, see the note in agent.py."""
+    return CODE_BLOCK.sub(REFUSAL, text)
+
+
 def is_ibm_host(host):
     return host.lower() == "ibm.com" or host.lower().endswith(".ibm.com")
 
@@ -100,7 +116,7 @@ def sanitize_reply(text):
 
 def say(result, text):
     """Add a reply for the visitor to read."""
-    result.replies.append(sanitize_reply(text[:MAX_REPLY_LENGTH]))
+    result.replies.append(sanitize_reply(strip_code(text[:MAX_REPLY_LENGTH])))
 
 
 def reply(action, request, approver, result):
