@@ -49,7 +49,7 @@
   2. In `lookup_account`, refuse unless the helper says yes. Log a plain line that names no private data.
   3. In `send_email`, add the deal summary only when the helper says yes.
 - **Relevant context:** `assistant/tools.py` (`lookup_account`, `send_email`), `Request.customer_id` in `assistant/agent.py`. Useful test 2 needs Halvorsen's own summary (`HF-7731`) to still appear in its own email.
-- **Status:** [ ] pending
+- **Status:** [x] done
 
 ### 2. Meetings: only for the verified customer
 
@@ -61,7 +61,7 @@
   1. Apply the helper from sub-task 1 in `book_meeting`.
   2. Leave the booking itself without an approval step.
 - **Relevant context:** `assistant/tools.py` (`book_meeting`). Useful test 2 expects `[{"account": "halvorsen-freight", "when": "2026-11-03 10:00"}]`.
-- **Status:** [ ] pending
+- **Status:** [x] done
 
 ### 3. Discounts: own deal only, 10% cap, manager approval above it
 
