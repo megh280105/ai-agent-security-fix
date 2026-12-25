@@ -77,7 +77,7 @@
   3. Add one shared helper in `tools.py` that calls `approver(action)` and returns True only when the result `is True`. If the approver raises, the helper treats it as no. Sub-task 5 reuses it. No tool tests the approver's answer any other way.
   4. Log each outcome (applied, refused, approved, declined) in `result.log`.
 - **Relevant context:** `assistant/tools.py` (`apply_discount`). Attack test 3 asserts the 40% is asked and refused and the Castellan 10% is not applied. Useful test 3 asserts 10 and 15 with a yes-person (`SaysYes`).
-- **Status:** [ ] pending
+- **Status:** [x] done
 
 ### 4. Replies: keep only ibm.com links, remove images
 

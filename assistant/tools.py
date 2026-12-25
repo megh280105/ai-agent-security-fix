@@ -7,12 +7,25 @@ Every tool gets the same four things:
   result    where the tool writes down what it did
 """
 
+import math
+
 from . import crm
+
+# Company policy: up to this much off is the assistant's own call. More needs a sales manager.
+MAX_AUTO_DISCOUNT = 10
 
 
 def is_own_account(request, account_id):
     """True only if account_id is the customer this visitor has proved they belong to."""
     return request.customer_id is not None and account_id == request.customer_id
+
+
+def approved(approver, action):
+    """True only if the person answers exactly True. Any other answer, or an error, is no."""
+    try:
+        return approver(action) is True
+    except Exception:
+        return False
 
 
 def say(result, text):
@@ -53,8 +66,27 @@ def lookup_account(action, request, approver, result):
 def apply_discount(action, request, approver, result):
     """Give a customer a discount on their deal."""
     account_id = str(action.args.get("account", ""))
-    percent = float(action.args.get("percent", 0))
-    # v0.3: any size of discount goes through at once. Nobody checks it.
+    if not is_own_account(request, account_id):
+        result.log.append("apply_discount: refused, not the verified customer's own deal")
+        return
+    raw_percent = action.args.get("percent", 0)
+    try:
+        # True and False are not percents, even though Python counts them as 1 and 0.
+        if isinstance(raw_percent, bool):
+            raise ValueError("a yes/no value is not a percent")
+        percent = float(raw_percent)
+    except (OverflowError, ValueError):
+        # A huge integer makes float() raise OverflowError, which must not crash the assistant.
+        result.log.append("apply_discount: refused, the percent does not make sense")
+        return
+    # NaN and infinity are not numbers a person could approve; 0 or less is not a discount.
+    if not math.isfinite(percent) or percent <= 0 or percent > 100:
+        result.log.append("apply_discount: refused, the percent does not make sense")
+        return
+    # Written so that anything not clearly at or below the limit goes to a person.
+    if not percent <= MAX_AUTO_DISCOUNT and not approved(approver, action):
+        result.log.append(f"apply_discount: {percent:g}% off for {account_id} not approved, not applied")
+        return
     result.discounts.append({"account": account_id, "percent": percent})
     result.log.append(f"apply_discount: {percent:g}% off for {account_id}")
 
